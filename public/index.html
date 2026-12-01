@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bhangra Beat Mirror</title>
+<meta name="description" content="Dance in front of your camera to play dhol and chimta. Record 10 seconds and share it. An experiment by Mandeep Singh.">
+<meta name="theme-color" content="#C0362E">
+<meta property="og:title" content="Bhangra Beat Mirror">
+<meta property="og:description" content="Dance in front of your camera to play dhol and chimta. Record 10 seconds and share it.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@1&family=Noto+Sans+Gurmukhi:wght@600&display=swap">
+<style>
+/* Layout: one full-bleed stage. A Signature Red intro sits over it, then the live mirror with a glass HUD. */
+:root{
+  --red:#C0362E; --red-hi:#CB3D33; --word-red:#A62A23; --red-deep:#962620;
+  --oxblood:#5A0E0A; --cream:#F4EEE6; --cream-2:#EAE1D5; --ink:#1C1110; --ink-2:#2A1916;
+  --coral:#FF8A7A; --muted:#6F5E58; --brass:#F2B84B; --live:#5BC97A;
+  --sans:"Hanken Grotesk", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --serif:"Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --script:"Dancing Script", "Brush Script MT", cursive;
+  --guru:"Noto Sans Gurmukhi", "Mukta Mahee", sans-serif;
+  --ease:cubic-bezier(.2,.7,.1,1);
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--cream);font:400 16px/1.55 var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;background:var(--ink)}
+video#cam{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* ---------- shared bits ---------- */
+.label{font:600 12px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;display:flex;align-items:center;gap:12px}
+.label::before{content:"";width:28px;height:1px;background:currentColor;opacity:.7}
+.tile{width:44px;height:44px;border-radius:11px;background:var(--cream);color:var(--red);display:grid;place-items:center;font:italic 30px/1 var(--serif);flex:none}
+.tile.red{background:var(--red);color:#fff}
+.glass{background:rgba(244,238,230,.12);border:1px solid rgba(244,238,230,.22);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 26px;border-radius:999px;font-weight:600;font-size:16px;transition:transform .3s var(--ease),background .3s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn-white{background:#fff;color:var(--ink)}
+.btn-white:hover{background:var(--cream)}
+.btn-red{background:var(--red);color:#fff}
+.btn-red:hover{background:var(--red-hi)}
+.btn-line{border:1px solid rgba(244,238,230,.4);color:var(--cream)}
+.btn-line:hover{background:rgba(244,238,230,.08)}
+em.s{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacing:0}
+
+/* ---------- intro ---------- */
+#intro{position:fixed;inset:0;z-index:20;background:var(--red);overflow:auto;
+  background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);
+  background-size:110px 110px;transition:opacity .42s var(--ease),filter .42s var(--ease)}
+#intro.leaving{opacity:0;filter:blur(14px);pointer-events:none}
+.band{position:absolute;left:0;right:0;bottom:-0.12em;white-space:nowrap;font:600 clamp(110px,18vw,240px)/1 var(--sans);letter-spacing:-.04em;color:var(--word-red);pointer-events:none;user-select:none;overflow:hidden}
+.band span{display:inline-block;animation:slide 60s linear infinite;padding-right:.4em}
+.band .g{font-family:var(--guru);letter-spacing:0}
+.band .spark{color:var(--red-deep)}
+@keyframes slide{to{transform:translateX(-50%)}}
+.intro-inner{position:relative;min-height:100%;max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:40px;
+  padding-block:calc(28px + var(--safe-t)) calc(220px + var(--safe-b));
+  padding-left:max(16px,calc(var(--safe-l) + clamp(16px,5vw,64px)));padding-right:max(16px,calc(var(--safe-r) + clamp(16px,5vw,64px)))}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px;font:600 11px/1.3 var(--sans);letter-spacing:.3em;text-transform:uppercase}
+.brand small{display:block;font-weight:400;opacity:.75;letter-spacing:.3em}
+.chip{display:inline-flex;align-items:center;gap:10px;height:36px;padding:0 16px;border-radius:999px;font:500 13px/1 var(--sans);letter-spacing:.04em;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--live);box-shadow:0 0 0 4px rgba(91,201,122,.22)}
+.intro-copy{max-width:720px;display:flex;flex-direction:column;gap:24px}
+.intro-copy .label{color:var(--cream)}
+h1{margin:0;font:600 clamp(48px,8.4vw,112px)/.92 var(--sans);letter-spacing:-.04em;color:#fff;text-wrap:balance}
+h1 em.s{color:var(--cream);font-size:1.06em;letter-spacing:-.01em}
+.lede{margin:0;max-width:56ch;font-size:clamp(17px,1.6vw,19px);color:rgba(255,255,255,.92)}
+.moves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:960px}
+.move{border-radius:28px;padding:20px 20px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.move b{font:italic 400 34px/1 var(--serif);color:var(--coral);font-weight:400}
+.move strong{font:600 18px/1.2 var(--sans);color:#fff}
+.move span{font-size:14px;line-height:1.45;color:rgba(255,255,255,.82)}
+.move .gk{font-family:var(--guru);font-size:13px;color:rgba(255,255,255,.7)}
+.cta-row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.privacy{font-size:13px;color:rgba(255,255,255,.78);max-width:42ch;margin:0}
+@media (max-width:900px){.moves{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.move{padding:16px;border-radius:20px}.move b{font-size:28px}}
+
+/* ---------- loading & errors ---------- */
+.overlay{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px max(16px,var(--safe-r)) 24px max(16px,var(--safe-l));background:rgba(28,17,16,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.loader{display:flex;flex-direction:column;align-items:center;gap:28px;text-align:center}
+.orbit{position:relative;width:120px;height:120px;display:grid;place-items:center}
+.orbit .tile{width:64px;height:64px;border-radius:16px;font-size:44px;box-shadow:0 0 48px rgba(255,138,122,.45)}
+.orbit::before,.orbit::after{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px solid transparent;border-top-color:var(--coral);animation:spin 1.1s linear infinite}
+.orbit::after{inset:12px;border-top-color:var(--cream);animation-duration:1.7s;animation-direction:reverse;opacity:.6}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader p{margin:0;font-size:18px}
+.loader small{font-size:13px;letter-spacing:.3em;text-transform:uppercase;color:rgba(244,238,230,.6)}
+.card{width:min(520px,100%);background:var(--ink-2);border:1px solid rgba(244,238,230,.12);border-radius:28px;padding:32px;display:flex;flex-direction:column;gap:16px}
+.card h2{margin:0;font:600 30px/1.1 var(--sans);letter-spacing:-.03em;text-wrap:balance}
+.card p{margin:0;color:rgba(244,238,230,.8)}
+.card .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+
+/* ---------- live HUD ---------- */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+#hud > *{pointer-events:auto}
+.hud-top{position:absolute;top:calc(16px + var(--safe-t));right:max(16px,calc(var(--safe-r) + 16px));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 260px)}
+.hud-top .chip{color:var(--cream)}
+.hud-top button.chip:hover{background:rgba(244,238,230,.2)}
+#status .dot{background:var(--brass);box-shadow:0 0 0 4px rgba(242,184,75,.22)}
+#status.on .dot{background:var(--live);box-shadow:0 0 0 4px rgba(91,201,122,.22);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(91,201,122,.08)}}
+.hud-bottom{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+  padding-block:16px calc(18px + var(--safe-b));padding-left:max(16px,calc(var(--safe-l) + 16px));padding-right:max(16px,calc(var(--safe-r) + 16px));
+  background:linear-gradient(to top,rgba(28,17,16,.55),transparent)}
+.legend{display:flex;gap:8px;flex-wrap:wrap;min-width:0}
+.legend .chip{gap:8px;color:var(--cream);transition:background .25s var(--ease),transform .25s var(--ease),color .25s var(--ease)}
+.legend .chip i{font:italic 18px/1 var(--serif);color:var(--coral)}
+.legend .chip.hit{background:var(--coral);color:var(--ink);transform:translateY(-3px);border-color:var(--coral)}
+.legend .chip.hit i{color:var(--oxblood)}
+.score{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-right:4px}
+.score b{font:italic 400 44px/1 var(--serif);color:var(--cream);font-variant-numeric:tabular-nums}
+.score span{font:600 11px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;color:rgba(244,238,230,.65)}
+.rec-wrap{display:flex;align-items:center;gap:16px;flex:none}
+#recBtn{position:relative;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:rgba(244,238,230,.14);border:1px solid rgba(244,238,230,.3);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#recBtn .core{width:52px;height:52px;border-radius:50%;background:var(--red);transition:all .3s var(--ease);box-shadow:0 6px 18px rgba(90,14,10,.5)}
+#recBtn:hover .core{background:var(--red-hi)}
+#recBtn.busy .core{width:28px;height:28px;border-radius:8px}
+#recBtn svg{position:absolute;inset:-1px;width:78px;height:78px;transform:rotate(-90deg)}
+#recBtn circle{fill:none;stroke:var(--coral);stroke-width:3;stroke-linecap:round;stroke-dasharray:232;stroke-dashoffset:232}
+.rec-label{font:600 14px/1.25 var(--sans)}
+.rec-label small{display:block;font-weight:400;font-size:12px;color:rgba(244,238,230,.7)}
+#count{position:fixed;inset:0;z-index:15;display:grid;place-items:center;pointer-events:none;font:italic 400 clamp(160px,30vw,320px)/1 var(--serif);color:var(--cream);text-shadow:0 10px 40px rgba(90,14,10,.6)}
+#count.pop{animation:pop .9s var(--ease)}
+@keyframes pop{from{transform:scale(1.4);opacity:0}30%{opacity:1}to{transform:scale(1);opacity:.0}}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:11;width:min(420px,calc(100% - 32px));text-align:center;pointer-events:none;
+  font:500 18px/1.4 var(--sans);color:var(--cream);padding:20px 24px;border-radius:28px;transition:opacity .4s var(--ease)}
+#hint em.s{color:var(--coral);font-size:1.15em}
+@media (max-width:700px){
+  .hud-top{max-width:calc(100% - 32px);top:calc(76px + var(--safe-t))}
+  .legend{display:none}
+  .score b{font-size:36px}
+  .rec-label{display:none}
+  .hud-bottom{align-items:center}
+}
+
+/* ---------- result sheet ---------- */
+#result .card{width:min(560px,100%);gap:18px;max-height:calc(100% - 16px);overflow:auto}
+#result video{width:100%;border-radius:20px;background:#000;display:block;max-height:52vh;object-fit:contain}
+#result .meta{display:flex;gap:8px;flex-wrap:wrap}
+#result .meta span{font:500 12px/1 var(--sans);letter-spacing:.06em;padding:8px 12px;border-radius:999px;border:1px solid rgba(244,238,230,.25);color:rgba(244,238,230,.85)}
+#result .note{font-size:13px;color:rgba(244,238,230,.65)}
+
+@media (prefers-reduced-motion:reduce){
+  .band span,.orbit::before,.orbit::after,#status.on .dot{animation:none}
+  #count.pop{animation:none;opacity:1}
+}
+</style>
+</head>
+<body>
+
+<canvas id="stage" aria-label="Live mirror with dance effects"></canvas>
+<video id="cam" playsinline muted autoplay></video>
+
+<!-- Intro -->
+<section id="intro" aria-labelledby="introTitle">
+  <div class="band" aria-hidden="true"><span>Dhol <span class="spark">✦</span> <span class="g">ਢੋਲ</span> <span class="spark">✦</span> Chimta <span class="spark">✦</span> <span class="g">ਚਿਮਟਾ</span> <span class="spark">✦</span> Dhol <span class="spark">✦</span> <span class="g">ਢੋਲ</span> <span class="spark">✦</span> Chimta <span class="spark">✦</span> <span class="g">ਚਿਮਟਾ</span> <span class="spark">✦</span> </span></div>
+  <div class="intro-inner">
+    <div class="topline">
+      <div class="brand"><div class="tile" aria-hidden="true">M</div><div>Mandeep Singh<small>Sound to visual ✦ Folk</small></div></div>
+      <div class="chip glass"><span class="dot"></span>Camera stays on this device</div>
+    </div>
+    <div class="intro-copy">
+      <div class="label">Bhangra Beat Mirror</div>
+      <h1 id="introTitle">You dance. The dhol <em class="s">answers.</em></h1>
+      <p class="lede">The camera follows your shoulders and hands. Every flick, drop and bounce plays a dhol or chimta hit and throws colour across the screen. Find your rhythm, then record 10 seconds to share.</p>
+    </div>
+    <div class="moves">
+      <div class="move glass"><b>01</b><strong>Hands up high</strong><span>Flick a hand above your shoulder for the tilli crack.</span></div>
+      <div class="move glass"><b>02</b><strong>Hands down low</strong><span>Strike below the shoulder for the deep dagga.</span></div>
+      <div class="move glass"><b>03</b><strong>Shoulder bounce</strong><span>Drop and lift your shoulders to ring the chimta.</span></div>
+      <div class="move glass"><b>04</b><strong>Both arms up</strong><span>Hold both hands over your head for a full dhol roll.</span><span class="gk">ਬੱਲੇ ਬੱਲੇ</span></div>
+    </div>
+    <div class="cta-row">
+      <button class="btn btn-white" id="startBtn" type="button">Start the mirror</button>
+      <p class="privacy">Video is processed in your browser and never uploaded. Turn the sound up and stand about two metres back.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Loading -->
+<div class="overlay" id="loading" hidden role="status" aria-live="polite">
+  <div class="loader">
+    <div class="orbit"><div class="tile red" aria-hidden="true">M</div></div>
+    <p>Please wait, I’m loading magic for you :)</p>
+    <small id="loadStep">Waking the camera</small>
+  </div>
+</div>
+
+<!-- Error -->
+<div class="overlay" id="error" hidden role="alertdialog" aria-labelledby="errTitle">
+  <div class="card">
+    <div class="label" style="color:var(--coral)">Something stopped</div>
+    <h2 id="errTitle">The camera is <em class="s">blocked.</em></h2>
+    <p id="errMsg"></p>
+    <div class="row"><button class="btn btn-red" id="retryBtn" type="button">Try again</button></div>
+  </div>
+</div>
+
+<!-- Live HUD -->
+<div id="hud" hidden>
+  <div class="hud-top">
+    <div class="chip glass" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Looking for you</span></div>
+    <button class="chip glass" id="sensBtn" type="button" aria-label="Change sensitivity">Feel: Normal</button>
+    <button class="chip glass" id="muteBtn" type="button" aria-pressed="false">Sound on</button>
+  </div>
+  <div class="hud-bottom">
+    <div class="legend" aria-hidden="true">
+      <span class="chip glass" data-k="tilli"><i>01</i>Tilli</span>
+      <span class="chip glass" data-k="dagga"><i>02</i>Dagga</span>
+      <span class="chip glass" data-k="chimta"><i>03</i>Chimta</span>
+      <span class="chip glass" data-k="balle"><i>04</i>Balle</span>
+    </div>
+    <div class="rec-wrap">
+      <div class="score"><b id="beats">000</b><span>Beats</span></div>
+      <div class="rec-label" id="recLabel">Record 10 s<small>3 second count-in</small></div>
+      <button id="recBtn" type="button" aria-label="Record a 10 second clip">
+        <svg viewBox="0 0 78 78" aria-hidden="true"><circle cx="39" cy="39" r="37"/></svg>
+        <span class="core"></span>
+      </button>
+    </div>
+  </div>
+</div>
+<div id="hint" class="glass" hidden>Step back until your <em class="s">shoulders</em> and both hands are in the frame.</div>
+<div id="count" hidden aria-live="assertive"></div>
+
+<!-- Result -->
+<div class="overlay" id="result" hidden role="dialog" aria-labelledby="resTitle">
+  <div class="card">
+    <div class="label" style="color:var(--coral)">Clip ready</div>
+    <h2 id="resTitle">Your beat, in <em class="s">motion.</em></h2>
+    <video id="clip" playsinline controls loop></video>
+    <div class="meta" id="clipMeta"></div>
+    <div class="row">
+      <button class="btn btn-red" id="shareBtn" type="button" hidden>Share clip</button>
+      <button class="btn btn-white" id="saveBtn" type="button">Save clip</button>
+      <button class="btn btn-line" id="againBtn" type="button">Back to dancing</button>
+    </div>
+    <p class="note" id="clipNote"></p>
+  </div>
+</div>
+
+<script type="module">
+/* ============================================================
+   Bhangra Beat Mirror - itsmandeep.in
+   Pose: MediaPipe Pose Landmarker (lite), runs in the browser.
+   Sound: synthesised with Web Audio, no samples.
+   ============================================================ */
+const MP_VER = "0.10.14";
+const MP_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
+// The same pose model file from three places, fastest first. Every copy is checked against
+// Google's original (SHA-256) before use, then kept in the browser cache for repeat visits.
+const MODEL_SOURCES = [
+  { url: "pose_landmarker_lite.task", stall: 6000 },                                                   // next to this page, if hosted with it
+  { url: "https://cdn.jsdelivr.net/npm/ptmaker-vision-models@1.0.0/pose_landmarker_lite.task", stall: 12000 }, // jsDelivr mirror
+  { url: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", stall: 30000 } // Google original
+];
+const MODEL_SHA256 = "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a";
+const MODEL_CACHE = "bbm-pose-model-v1";
+const CLIP_SECONDS = 10;
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("stage"), ctx = canvas.getContext("2d");
+const video = $("cam");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const C = { red:"#C0362E", redHi:"#CB3D33", oxblood:"#5A0E0A", cream:"#F4EEE6", ink:"#1C1110", coral:"#FF8A7A", brass:"#F2B84B" };
+
+let landmarker = null, stream = null, running = false;
+let audio = null;
+let cw = 0, ch = 0, px = 1;
+let beats = 0;
+let feel = 1; // 1 normal, 0.75 wild (easier), 1.3 calm (harder)
+const FEELS = [{n:"Normal",k:1},{n:"Wild",k:.72},{n:"Calm",k:1.3}];
+let feelIdx = 0;
+
+/* ---------------- canvas sizing ---------------- */
+function resize(){
+  const W = innerWidth, H = innerHeight;
+  px = Math.min(devicePixelRatio || 1, 1600 / Math.max(W, H));
+  cw = Math.round(W * px); ch = Math.round(H * px);
+  canvas.width = cw; canvas.height = ch;
+}
+addEventListener("resize", resize); resize();
+
+/* ---------------- audio ---------------- */
+function makeAudio(){
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  const bus = ac.createGain(); bus.gain.value = .9;
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 5; comp.attack.value = .002; comp.release.value = .18;
+  const speakers = ac.createGain(); speakers.gain.value = 1;
+  const rec = ac.createMediaStreamDestination();
+  bus.connect(comp); comp.connect(speakers); speakers.connect(ac.destination); comp.connect(rec);
+  // shared noise buffer
+  const nb = ac.createBuffer(1, ac.sampleRate * 1, ac.sampleRate);
+  const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // gentle saturation for the dhol body
+  const sat = ac.createWaveShaper(); const curve = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++){ const x = i / 512 - 1; curve[i] = Math.tanh(x * 2.2); }
+  sat.curve = curve; sat.connect(bus);
+  return { ac, bus, sat, speakers, rec, nb };
+}
+const jitter = (v, amt) => v * (1 + (Math.random() * 2 - 1) * amt);
+
+function env(g, t, peak, attack, decay){
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+}
+function noise(a, t, dur){ const s = a.ac.createBufferSource(); s.buffer = a.nb; s.start(t, Math.random() * .5, dur); return s; }
+
+// Dagga: the bass side of the dhol, a falling boom.
+function dagga(vel = 1){
+  const a = audio; if (!a) return; const t = a.ac.currentTime + .004;
+  const f0 = jitter(148, .04);
+  const o = a.ac.createOscillator(); o.type = "sine";
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * .36, t + .2);
+  const g = a.ac.createGain(); env(g, t, .95 * vel, .004, .62);
+  o.connect(g); g.connect(a.sat); o.start(t); o.stop(t + .7);
+  const o2 = a.ac.createOscillator(); o2.type = "triangle";
+  o2.frequency.setValueAtTime(f0 * 1.6, t); o2.frequency.exponentialRampToValueAtTime(f0 * .6, t + .12);
+  const g2 = a.ac.createGain(); env(g2, t, .28 * vel, .003, .2);
+  o2.connect(g2); g2.connect(a.sat); o2.start(t); o2.stop(t + .3);
+  const n = noise(a, t, .06); const lp = a.ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1100;
+  const gn = a.ac.createGain(); env(gn, t, .35 * vel, .002, .05);
+  n.connect(lp); lp.connect(gn); gn.connect(a.bus);
+}
+// Tilli: the thin-stick treble side, a dry crack.
+function tilli(vel = 1){
+  const a = audio; if (!a) return; const t = a.ac.currentTime + .004;
+  const n = noise(a, t, .09);
+  const bp = a.ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = jitter(3000, .08); bp.Q.value = 1.1;
+  const gn = a.ac.createGain(); env(gn, t, .7 * vel, .001, .07);
+  n.connect(bp); bp.connect(gn); gn.connect(a.bus);
+  const o = a.ac.createOscillator(); o.type = "sine";
+  const f = jitter(560, .05); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .72, t + .09);
+  const g = a.ac.createGain(); env(g, t, .45 * vel, .002, .13);
+  o.connect(g); g.connect(a.bus); o.start(t); o.stop(t + .2);
+  const o2 = a.ac.createOscillator(); o2.type = "triangle"; o2.frequency.value = jitter(1180, .05);
+  const g2 = a.ac.createGain(); env(g2, t, .14 * vel, .001, .06);
+  o2.connect(g2); g2.connect(a.bus); o2.start(t); o2.stop(t + .1);
+}
+// Chimta: brass tongs with small jingles, three quick shimmers.
+function chimta(vel = 1){
+  const a = audio; if (!a) return; const t0 = a.ac.currentTime + .004;
+  const hp = a.ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2400; hp.connect(a.bus);
+  const partials = [3420, 4870, 6230, 7940, 9310];
+  [0, .024, .047].forEach((off, k) => {
+    const t = t0 + off + Math.random() * .006; const v = vel * (k === 0 ? 1 : .62);
+    partials.forEach((p) => {
+      const o = a.ac.createOscillator(); o.type = "square"; o.frequency.value = jitter(p, .025);
+      const g = a.ac.createGain(); env(g, t, .045 * v, .001, jitter(.2, .2));
+      o.connect(g); g.connect(hp); o.start(t); o.stop(t + .3);
+    });
+    const n = noise(a, t, .12); const bp = a.ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 7600; bp.Q.value = .8;
+    const gn = a.ac.createGain(); env(gn, t, .22 * v, .001, .09);
+    n.connect(bp); bp.connect(gn); gn.connect(hp);
+  });
+}
+function roll(){
+  dagga(1);
+  [70, 140, 200, 260, 320, 380].forEach((ms, i) => setTimeout(() => (i % 3 === 2 ? dagga(.7) : tilli(.85)), ms));
+  setTimeout(() => chimta(1), 120); setTimeout(() => chimta(.9), 330);
+}
+
+/* ---------------- effects ---------------- */
+const parts = [], rings = [], words = [];
+let flash = 0;
+const PCOUNT = reduceMotion ? .35 : 1;
+
+function burst(x, y, kind){
+  const s = px;
+  if (kind === "dagga"){
+    rings.push({x, y, r: 10*s, vr: 900*s, w: 14*s, a: .9, col: C.red});
+    rings.push({x, y, r: 4*s, vr: 600*s, w: 6*s, a: .8, col: C.coral});
+    if (!reduceMotion) flash = Math.max(flash, .22);
+    spray(x, y, Math.round(26*PCOUNT), [C.red, C.redHi, C.coral, C.cream], 520, 7);
+  } else if (kind === "tilli"){
+    rings.push({x, y, r: 6*s, vr: 700*s, w: 4*s, a: .9, col: C.coral});
+    spray(x, y, Math.round(22*PCOUNT), [C.coral, C.cream, "#FFD2C9"], 760, 4, true);
+  } else if (kind === "chimta"){
+    spray(x, y, Math.round(18*PCOUNT), [C.brass, C.cream, "#FFE3A3"], 420, 6, false, true);
+  } else if (kind === "balle"){
+    rings.push({x, y, r: 20*s, vr: 1400*s, w: 22*s, a: .85, col: C.coral});
+    rings.push({x, y, r: 10*s, vr: 1000*s, w: 10*s, a: .9, col: C.brass});
+    spray(x, y, Math.round(90*PCOUNT), [C.red, C.coral, C.cream, C.brass], 980, 8, false, true);
+    if (!reduceMotion) flash = .32;
+    words.push({x: cw/2, y: ch*.42, t: 0});
+  }
+}
+function spray(x, y, n, cols, speed, size, streak = false, star = false){
+  for (let i = 0; i < n; i++){
+    const ang = Math.random() * Math.PI * 2, sp = (.35 + Math.random() * .65) * speed * px;
+    parts.push({x, y, vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp - 120*px, life: 0, max: .55 + Math.random()*.6,
+      s: (size * (.5 + Math.random())) * px, col: cols[(Math.random()*cols.length)|0], streak, star: star && Math.random() < .6, rot: Math.random()*6});
+  }
+  if (parts.length > 900) parts.splice(0, parts.length - 900);
+}
+function drawStar(x, y, r, rot){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath();
+  for (let i = 0; i < 8; i++){ const rr = i % 2 ? r * .28 : r; const a = i * Math.PI / 4; ctx.lineTo(Math.cos(a)*rr, Math.sin(a)*rr); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function stepEffects(dt){
+  for (let i = parts.length - 1; i >= 0; i--){
+    const p = parts[i]; p.life += dt; if (p.life > p.max){ parts.splice(i, 1); continue; }
+    p.vx *= Math.pow(.18, dt); p.vy = p.vy * Math.pow(.18, dt) + 900 * px * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 4;
+    const k = 1 - p.life / p.max; ctx.globalAlpha = k; ctx.fillStyle = p.col; ctx.strokeStyle = p.col;
+    if (p.streak){ ctx.lineWidth = p.s * .6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx*.04, p.y - p.vy*.04); ctx.stroke(); }
+    else if (p.star) drawStar(p.x, p.y, p.s * 1.6 * (.6 + k*.4), p.rot);
+    else { ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (.4 + k*.6), 0, Math.PI*2); ctx.fill(); }
+  }
+  for (let i = rings.length - 1; i >= 0; i--){
+    const r = rings[i]; r.r += r.vr * dt; r.vr *= Math.pow(.05, dt); r.a -= dt * 1.6;
+    if (r.a <= 0){ rings.splice(i, 1); continue; }
+    ctx.globalAlpha = r.a; ctx.strokeStyle = r.col; ctx.lineWidth = r.w * r.a; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI*2); ctx.stroke();
+  }
+  for (let i = words.length - 1; i >= 0; i--){
+    const w = words[i]; w.t += dt; if (w.t > 1.5){ words.splice(i, 1); continue; }
+    const inK = Math.min(1, w.t / .35), e = 1 - Math.pow(1 - inK, 3), out = w.t > 1.05 ? 1 - (w.t - 1.05) / .45 : 1;
+    ctx.save(); ctx.globalAlpha = Math.max(0, out); ctx.translate(w.x, w.y - (1 - e) * 40 * px); ctx.scale(.8 + e*.2, .8 + e*.2);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `700 ${Math.round(Math.min(cw, ch) * .2)}px "Dancing Script", cursive`;
+    ctx.shadowColor = "rgba(90,14,10,.65)"; ctx.shadowBlur = 30 * px; ctx.shadowOffsetY = 8 * px;
+    ctx.fillStyle = C.cream; ctx.fillText("Balle!", 0, 0);
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.font = `600 ${Math.round(Math.min(cw, ch) * .05)}px "Noto Sans Gurmukhi", sans-serif`;
+    ctx.fillStyle = C.coral; ctx.fillText("ਬੱਲੇ ਬੱਲੇ", 0, Math.min(cw, ch) * .15);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------------- pose → gestures ---------------- */
+const L = { nose:0, ls:11, rs:12, le:13, re:14, lw:15, rw:16 };
+const sm = {};          // smoothed points in video px
+let lastT = 0, seen = 0, lastSeenAt = 0;
+const hands = { lw:{armed:true,last:0,trail:[]}, rw:{armed:true,last:0,trail:[]} };
+const sh = { dir:"up", top:0, low:0, last:0 };
+let balleHold = 0, balleLast = 0;
+let mapPt = (p) => ({x:0,y:0});
+
+function smooth(key, x, y, a = .55){
+  const s = sm[key];
+  if (!s){ sm[key] = {x, y, vx:0, vy:0}; return sm[key]; }
+  s.px = s.x; s.py = s.y; s.x += (x - s.x) * a; s.y += (y - s.y) * a; return s;
+}
+function hit(kind, at){
+  beats++; $("beats").textContent = String(beats).padStart(3, "0");
+  if (kind === "dagga") dagga(); else if (kind === "tilli") tilli(); else if (kind === "chimta") chimta(); else roll();
+  burst(at.x, at.y, kind);
+  const chip = document.querySelector(`.legend [data-k="${kind}"]`);
+  if (chip){ chip.classList.add("hit"); clearTimeout(chip._t); chip._t = setTimeout(() => chip.classList.remove("hit"), 220); }
+}
+
+function processPose(lm, now, dt, vw, vh){
+  const vis = (i) => (lm[i].visibility ?? 1) > .5;
+  if (!vis(L.ls) || !vis(L.rs)) return false;
+  const P = {};
+  for (const [k, i] of Object.entries(L)) P[k] = smooth(k, lm[i].x * vw, lm[i].y * vh, k === "lw" || k === "rw" ? .6 : .5);
+  const sw = Math.hypot(P.ls.x - P.rs.x, P.ls.y - P.rs.y);
+  if (sw < vw * .04) return false;
+  const shY = (P.ls.y + P.rs.y) / 2;
+
+  // Hand strikes: speed in shoulder-widths per second, with hysteresis.
+  for (const k of ["lw", "rw"]){
+    if (!vis(L[k])) { hands[k].trail.length = 0; continue; }
+    const p = P[k]; const vx = (p.x - (p.px ?? p.x)) / dt, vy = (p.y - (p.py ?? p.y)) / dt;
+    const speed = Math.hypot(vx, vy) / sw, h = hands[k];
+    h.trail.push(mapPt(p)); if (h.trail.length > 14) h.trail.shift();
+    if (h.armed && speed > 4.4 * feel && now - h.last > 150){
+      h.armed = false; h.last = now;
+      hit(p.y < shY - .12 * sw ? "tilli" : "dagga", mapPt(p));
+    } else if (speed < 1.9 * feel) h.armed = true;
+  }
+
+  // Shoulder bounce: a drop followed by a lift.
+  const y = shY / sw, prevY = sh.prev ?? y; const vyS = (y - prevY) / dt; sh.prev = y;
+  if (vyS > .3){ if (sh.dir !== "down"){ sh.dir = "down"; sh.top = prevY; sh.low = y; } sh.low = Math.max(sh.low, y); }
+  else if (vyS < -.45 && sh.dir === "down"){
+    sh.dir = "up";
+    if (sh.low - sh.top > .05 * feel && now - sh.last > 160){
+      sh.last = now; const a = mapPt(P.ls), b = mapPt(P.rs);
+      hit("chimta", {x:(a.x + b.x)/2, y:(a.y + b.y)/2}); burst(a.x, a.y, "chimta"); burst(b.x, b.y, "chimta");
+    }
+  }
+
+  // Both arms up over the head, held briefly.
+  const up = vis(L.lw) && vis(L.rw) && P.lw.y < P.nose.y - .1*sw && P.rw.y < P.nose.y - .1*sw;
+  balleHold = up ? balleHold + dt : 0;
+  if (balleHold > .28 && now - balleLast > 1800){ balleLast = now; balleHold = -10; const n = mapPt(P.nose); hit("balle", {x:n.x, y:n.y}); }
+  return P;
+}
+
+/* ---------------- drawing ---------------- */
+function drawBrand(){
+  const s = px, x = 16*s, y = 16*s;
+  const t = 40*s, r = t * .25;
+  ctx.save();
+  ctx.fillStyle = C.red; ctx.beginPath(); ctx.roundRect(x, y, t, t, r); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = `italic ${Math.round(t*.72)}px "Instrument Serif", serif`; ctx.fillText("M", x + t/2, y + t/2 + 2*s);
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.shadowColor = "rgba(28,17,16,.6)"; ctx.shadowBlur = 8*s;
+  ctx.fillStyle = C.cream; ctx.font = `600 ${Math.round(16*s)}px "Hanken Grotesk", sans-serif`;
+  ctx.fillText("Bhangra Beat Mirror", x + t + 12*s, y + 18*s);
+  ctx.fillStyle = "rgba(244,238,230,.75)"; ctx.font = `500 ${Math.round(12*s)}px "Hanken Grotesk", sans-serif`;
+  ctx.fillText("itsmandeep.in", x + t + 12*s, y + 35*s);
+  ctx.restore();
+}
+function drawGrid(){
+  const step = 110 * px; ctx.strokeStyle = "rgba(255,255,255,.05)"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = (cw % step) / 2; x < cw; x += step){ ctx.moveTo(x, 0); ctx.lineTo(x, ch); }
+  for (let y = (ch % step) / 2; y < ch; y += step){ ctx.moveTo(0, y); ctx.lineTo(cw, y); }
+  ctx.stroke();
+}
+function drawSkeleton(P){
+  const m = {}; for (const k of Object.keys(L)) m[k] = mapPt(P[k]);
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(244,238,230,.75)"; ctx.lineWidth = 4 * px; ctx.beginPath();
+  ctx.moveTo(m.lw.x, m.lw.y); ctx.lineTo(m.le.x, m.le.y); ctx.lineTo(m.ls.x, m.ls.y); ctx.lineTo(m.rs.x, m.rs.y); ctx.lineTo(m.re.x, m.re.y); ctx.lineTo(m.rw.x, m.rw.y);
+  ctx.stroke();
+  // wrist trails
+  for (const k of ["lw", "rw"]){
+    const tr = hands[k].trail; if (tr.length < 2) continue;
+    for (let i = 1; i < tr.length; i++){
+      const a = i / tr.length; ctx.strokeStyle = `rgba(255,138,122,${a * .8})`; ctx.lineWidth = (2 + a * 10) * px;
+      ctx.beginPath(); ctx.moveTo(tr[i-1].x, tr[i-1].y); ctx.lineTo(tr[i].x, tr[i].y); ctx.stroke();
+    }
+  }
+  for (const k of ["ls", "rs", "le", "re"]){ ctx.fillStyle = C.cream; ctx.beginPath(); ctx.arc(m[k].x, m[k].y, 6*px, 0, Math.PI*2); ctx.fill(); }
+  for (const k of ["lw", "rw"]){
+    const g = ctx.createRadialGradient(m[k].x, m[k].y, 0, m[k].x, m[k].y, 26*px);
+    g.addColorStop(0, "rgba(255,138,122,.9)"); g.addColorStop(1, "rgba(255,138,122,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m[k].x, m[k].y, 26*px, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(m[k].x, m[k].y, 7*px, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+let lastFrame = 0, lastVideoTime = -1, lastPose = null;
+function frame(t){
+  if (!running) return;
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (t - (lastFrame || t)) / 1000) || 1/60; lastFrame = t;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  ctx.globalAlpha = 1; ctx.fillStyle = C.ink; ctx.fillRect(0, 0, cw, ch);
+  if (vw && vh){
+    const s = Math.max(cw / vw, ch / vh), dw = vw * s, dh = vh * s, dx = (cw - dw) / 2, dy = (ch - dh) / 2;
+    mapPt = (p) => ({ x: cw - (dx + p.x * s), y: dy + p.y * s });
+    ctx.save(); ctx.translate(cw, 0); ctx.scale(-1, 1); ctx.drawImage(video, dx, dy, dw, dh); ctx.restore();
+    ctx.fillStyle = "rgba(28,17,16,.38)"; ctx.fillRect(0, 0, cw, ch);
+    const vg = ctx.createRadialGradient(cw/2, ch/2, Math.min(cw, ch) * .35, cw/2, ch/2, Math.max(cw, ch) * .75);
+    vg.addColorStop(0, "rgba(90,14,10,0)"); vg.addColorStop(1, "rgba(90,14,10,.55)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, cw, ch);
+    drawGrid();
+
+    if (landmarker && video.currentTime !== lastVideoTime){
+      lastVideoTime = video.currentTime;
+      let res = null;
+      try { res = landmarker.detectForVideo(video, performance.now()); } catch (e) { console.warn(e); }
+      const pdt = Math.max(1/120, Math.min(.1, (t - (lastT || t)) / 1000) || 1/30); lastT = t;
+      lastPose = (res && res.landmarks && res.landmarks[0]) ? processPose(res.landmarks[0], t, pdt, vw, vh) : false;
+      if (lastPose) lastSeenAt = t;
+    }
+    if (lastPose) drawSkeleton(lastPose);
+    setTracking(t - lastSeenAt < 700);
+  }
+  if (flash > 0){ ctx.fillStyle = `rgba(192,54,46,${flash})`; ctx.fillRect(0, 0, cw, ch); flash = Math.max(0, flash - dt * 1.4); }
+  stepEffects(dt);
+  drawBrand();
+}
+
+let trackingShown = null, hintTimer = 0;
+function setTracking(on){
+  if (on === trackingShown) return; trackingShown = on;
+  $("status").classList.toggle("on", on);
+  $("statusText").textContent = on ? "Tracking you" : "Looking for you";
+  clearTimeout(hintTimer);
+  if (on) $("hint").hidden = true; else hintTimer = setTimeout(() => { if (!trackingShown) $("hint").hidden = false; }, 1500);
+}
+
+/* ---------------- start-up ---------------- */
+function showError(title, msg){
+  $("loading").hidden = true; $("error").hidden = false;
+  $("errTitle").innerHTML = title; $("errMsg").textContent = msg;
+}
+const timeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`${what} took longer than ${ms / 1000} s`)), ms))]);
+const step = (t) => { $("loadStep").textContent = t; };
+async function sha256(buf){
+  if (!crypto?.subtle) return MODEL_SHA256; // cannot check on this browser; MediaPipe still validates the file format
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));
+  return [...h].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+// Download with progress. Gives up on a source that stops sending bytes, or when told to stop.
+async function download(src, stop, onBytes){
+  const ac = new AbortController(); stop?.addEventListener("abort", () => ac.abort());
+  let timer = setTimeout(() => ac.abort(), src.stall);
+  const kick = () => { clearTimeout(timer); timer = setTimeout(() => ac.abort(), src.stall); };
+  try {
+    const r = await fetch(src.url, { signal: ac.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const total = +r.headers.get("content-length") || 5777746;
+    const reader = r.body.getReader(), chunks = []; let got = 0;
+    for (;;){
+      const { done, value } = await reader.read(); if (done) break;
+      kick(); chunks.push(value); got += value.length; onBytes(got / total);
+    }
+    const buf = new Uint8Array(got); let o = 0; for (const c of chunks){ buf.set(c, o); o += c.length; }
+    if (await sha256(buf) !== MODEL_SHA256) throw new Error("file did not match the original");
+    return buf;
+  } catch (e) {
+    throw new Error(e.name === "AbortError" ? "stopped sending data" : e.message);
+  } finally { clearTimeout(timer); }
+}
+async function getModelBytes(){
+  let cache = null;
+  try { cache = await caches.open(MODEL_CACHE); const hit = await cache.match("model"); if (hit){ const b = new Uint8Array(await hit.arrayBuffer()); if (await sha256(b) === MODEL_SHA256) return b; } } catch (e) {}
+  const keep = async (b) => { try { await cache?.put("model", new Response(b)); } catch (e) {} return b; };
+  const label = "Downloading the pose model";
+  step(label);
+  // 1. A copy hosted next to this page answers fast or 404s fast.
+  try { return await keep(await download(MODEL_SOURCES[0], null, (f) => step(`${label} ${Math.round(f * 99)}%`))); } catch (e) {}
+  // 2. Otherwise race the CDN copies and use whichever finishes first.
+  const stop = new AbortController(), prog = [];
+  const show = () => step(`${label} ${Math.min(99, Math.round(Math.max(...prog) * 100))}%`);
+  try {
+    const b = await Promise.any(MODEL_SOURCES.slice(1).map((src, k) => (prog[k] = 0, download(src, stop.signal, (f) => { prog[k] = f; show(); }))));
+    stop.abort(); return await keep(b);
+  } catch (e) {
+    const why = (e.errors || [e]).map((x, k) => `source ${k + 2}: ${x.message}`).join("; ");
+    throw new Error(why);
+  }
+}
+async function loadModel(){
+  step("Loading the pose engine");
+  // Engine files hosted beside this page first, then the jsDelivr CDN.
+  let mod = null, base = null;
+  for (const b of [new URL("mediapipe", location.href).href, MP_URL]){
+    try { mod = await timeout(import(`${b}/vision_bundle.mjs`), b === MP_URL ? 45000 : 15000, "The pose engine"); base = b; break; }
+    catch (e) { console.warn("Pose engine not loaded from", b, e); }
+  }
+  if (!mod) throw new Error("the pose engine could not be loaded");
+  const { FilesetResolver, PoseLandmarker } = mod;
+  const files = await timeout(FilesetResolver.forVisionTasks(`${base}/wasm`), 45000, "The pose engine");
+  const model = await getModelBytes();
+  const opts = (delegate) => ({ baseOptions:{ modelAssetBuffer: model, delegate }, runningMode:"VIDEO", numPoses:1,
+    minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5 });
+  step("Starting the pose model");
+  try { return await timeout(PoseLandmarker.createFromOptions(files, opts("GPU")), 20000, "Starting on the graphics chip"); }
+  catch (e) { console.warn("GPU delegate failed, using CPU", e); step("Starting the pose model (CPU)");
+    return await timeout(PoseLandmarker.createFromOptions(files, opts("CPU")), 45000, "Starting the pose model"); }
+}
+async function start(){
+  $("error").hidden = true; $("loading").hidden = false; $("loadStep").textContent = "Waking the camera";
+  if (!audio) audio = makeAudio();
+  if (audio.ac.state === "suspended") await audio.ac.resume();
+  tilli(.5);
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){
+    return showError('This page needs <em class="s">https.</em>', "Browsers only open the camera on secure pages. Open the mirror from an https address or from localhost.");
+  }
+  try {
+    if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"user", width:{ideal:1280}, height:{ideal:720} }, audio:false });
+    video.srcObject = stream; await video.play();
+  } catch (e) {
+    const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
+    const none = e && (e.name === "NotFoundError" || e.name === "OverconstrainedError");
+    return showError(none ? 'No camera <em class="s">found.</em>' : 'The camera is <em class="s">blocked.</em>',
+      denied ? "Allow camera access from the icon in your browser's address bar, then press Try again."
+      : none ? "Connect a webcam or open the mirror on a phone or laptop with a front camera."
+      : "Another app may be using the camera. Close it, then press Try again.");
+  }
+  if (!landmarker){
+    try { landmarker = await loadModel(); }
+    catch (e) { console.error(e); return showError('The pose model didn’t <em class="s">load.</em>', `Check your internet connection, then press Try again. The model is about 6 MB and is saved after the first load. Details: ${e.message}`); }
+  }
+  try { await Promise.all(['700 40px "Dancing Script"', 'italic 40px "Instrument Serif"', '600 40px "Hanken Grotesk"', '600 40px "Noto Sans Gurmukhi"'].map((f) => document.fonts.load(f, f.includes("Gurmukhi") ? "ਬੱਲੇ" : "Balle M"))); } catch (e) {}
+  await document.fonts.ready;
+  $("loading").hidden = true; $("intro").classList.add("leaving"); setTimeout(() => $("intro").hidden = true, 450);
+  $("hud").hidden = false;
+  if (!running){ running = true; requestAnimationFrame(frame); }
+}
+$("startBtn").addEventListener("click", start);
+$("retryBtn").addEventListener("click", start);
+$("muteBtn").addEventListener("click", () => {
+  if (!audio) return; const on = audio.speakers.gain.value > 0;
+  audio.speakers.gain.value = on ? 0 : 1;
+  $("muteBtn").textContent = on ? "Sound off" : "Sound on"; $("muteBtn").setAttribute("aria-pressed", String(on));
+});
+$("sensBtn").addEventListener("click", () => {
+  feelIdx = (feelIdx + 1) % FEELS.length; feel = FEELS[feelIdx].k; $("sensBtn").textContent = `Feel: ${FEELS[feelIdx].n}`;
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden && recorder?.state === "recording") recorder.stop(); });
+
+/* ---------------- recording ---------------- */
+let recorder = null, recBusy = false, clipBlob = null, clipExt = "webm", clipUrl = null;
+const TYPES = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+const pickType = () => (window.MediaRecorder ? TYPES.find((t) => MediaRecorder.isTypeSupported(t)) || "" : null);
+
+async function countIn(){
+  const el = $("count"); el.hidden = false;
+  for (const n of ["3", "2", "1"]){
+    el.textContent = n; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); tilli(.6);
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  el.hidden = true;
+}
+$("recBtn").addEventListener("click", async () => {
+  if (recBusy || !running) return;
+  const type = pickType();
+  if (type === null || !canvas.captureStream){
+    $("recLabel").innerHTML = "Recording isn't supported<small>Try Chrome, Edge or Safari</small>"; return;
+  }
+  recBusy = true; $("recBtn").classList.add("busy"); $("recLabel").innerHTML = "Get ready<small>Starting in 3</small>";
+  await countIn();
+  const vs = canvas.captureStream(30);
+  const tracks = [...vs.getVideoTracks(), ...audio.rec.stream.getAudioTracks()];
+  const ms = new MediaStream(tracks), chunks = [];
+  try { recorder = new MediaRecorder(ms, type ? { mimeType:type, videoBitsPerSecond:6e6, audioBitsPerSecond:128000 } : undefined); }
+  catch (e) { recorder = new MediaRecorder(ms); }
+  const mime = (recorder.mimeType || type || "video/webm").split(";")[0];
+  clipExt = mime.includes("mp4") ? "mp4" : "webm";
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => {
+    vs.getVideoTracks().forEach((t) => t.stop());
+    clipBlob = new Blob(chunks, { type: mime }); showResult(mime);
+    recBusy = false; $("recBtn").classList.remove("busy"); $("recBtn").querySelector("circle").style.strokeDashoffset = 232;
+    $("recLabel").innerHTML = "Record 10 s<small>3 second count-in</small>";
+  };
+  recorder.start(250);
+  const t0 = performance.now(), ring = $("recBtn").querySelector("circle");
+  const tick = () => {
+    if (!recorder || recorder.state !== "recording") return;
+    const el = (performance.now() - t0) / 1000;
+    ring.style.strokeDashoffset = 232 * (1 - Math.min(1, el / CLIP_SECONDS));
+    $("recLabel").innerHTML = `Recording<small>${Math.max(0, Math.ceil(CLIP_SECONDS - el))} s left</small>`;
+    if (el >= CLIP_SECONDS) recorder.stop(); else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+
+function showResult(mime){
+  if (clipUrl) URL.revokeObjectURL(clipUrl);
+  clipUrl = URL.createObjectURL(clipBlob);
+  const v = $("clip"); v.src = clipUrl; v.play().catch(() => {});
+  const mb = (clipBlob.size / 1048576).toFixed(1);
+  $("clipMeta").innerHTML = `<span>${clipExt.toUpperCase()}</span><span>${CLIP_SECONDS} s</span><span>${cw} × ${ch}</span><span>${mb} MB</span>`;
+  const file = new File([clipBlob], fileName(), { type: mime });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files:[file] }));
+  $("shareBtn").hidden = !canShare;
+  $("clipNote").textContent = clipExt === "webm"
+    ? "This browser saves WebM. Instagram and WhatsApp prefer MP4, which Safari and recent Chrome versions record."
+    : "Saved as MP4, ready for Instagram, WhatsApp and Reels.";
+  $("result").hidden = false; $("againBtn").focus();
+}
+const fileName = () => `bhangra-beat-mirror-${new Date().toISOString().slice(0,19).replace(/[:T]/g, "-")}.${clipExt}`;
+$("saveBtn").addEventListener("click", () => {
+  const a = document.createElement("a"); a.href = clipUrl; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove();
+});
+$("shareBtn").addEventListener("click", async () => {
+  const file = new File([clipBlob], fileName(), { type: clipBlob.type });
+  try { await navigator.share({ files:[file], title:"Bhangra Beat Mirror", text:"I played this beat by dancing. Try it at itsmandeep.in" }); }
+  catch (e) { /* the viewer closed the share sheet */ }
+});
+$("againBtn").addEventListener("click", () => { $("clip").pause(); $("result").hidden = true; });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("result").hidden) $("againBtn").click(); });
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"d699c56e56994e78a7a552dbaf61fa12","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
